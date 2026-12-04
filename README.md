@@ -23,13 +23,13 @@ fail loudly when the source changes shape.
 | File | What it does |
 |---|---|
 | `src/etl.py` | Extract (Open-Meteo API, 3 retries) → Transform (flatten daily JSON) → Load (SQLite) |
-| `src/checks.py` | Data-quality checks as code — 16 checks, all passing |
+| `src/checks.py` | Data-quality checks as code — 18 checks, all passing |
 | `sql/schema.sql` | `fact_forecast` + `dim_city` (PK: city + forecast_date) |
 | `sql/analysis.sql` | 5 ready-to-run questions over the loaded data |
 | `data/raw/*.json` | The raw API responses for this run — replayable offline |
 | `data/weather.db` | The loaded database (rebuilt by every run; **not uploaded** — rebuildable from the scripts) |
 | `outputs/summary.md` | This run's headline: hottest / coldest / wettest city |
-| `LICENSE` | MIT licence, same as the other minis |
+| `LICENSE` | Proprietary licence — public for viewing only, see LICENSE |
 | `.gitignore` | Keeps the rebuilt `data/weather.db`, bytecode and local venvs out of the repo |
 
 ## Verified numbers (this run)
@@ -42,7 +42,7 @@ latest run's headline figures.
 
 1. `pip install -r requirements.txt`
 2. `python3 src/etl.py` — fetches the forecast and loads the database.
-3. `python3 src/checks.py` — 16 checks, all passing.
+3. `python3 src/checks.py` — 18 checks, all passing.
 4. `sqlite3 data/weather.db < sql/analysis.sql` — the 5 analysis
    questions (hottest city, wettest week, biggest day-night swing…).
 5. Re-run step 2 tomorrow: a fresh forecast loads, `run_date`
@@ -99,7 +99,7 @@ One row per city per day: 6 cities × 7 days = 42 rows per run.
   pipeline makes exactly one call per city.
 - **Coordinates snap to the nearest model grid cell.** The raw JSON
   echoes the latitude/longitude actually used, which differ slightly
-  (up to ~0.06°) from the city-centre coordinates in `src/etl.py`.
+  (up to ~0.07°) from the city-centre coordinates in `src/etl.py`.
 - **Data licence: CC BY 4.0.** Open-Meteo data is free to use and
   redistribute, including commercially, with attribution — so this
   project credits Open-Meteo wherever its data appears.

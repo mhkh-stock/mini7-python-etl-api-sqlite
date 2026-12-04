@@ -79,14 +79,36 @@ check("no orphan rows (every city in dim_city)",
 raw_files = sorted(RAW.glob(f"*_{run_date}.json"))
 check("6 raw API responses saved for this run", len(raw_files) == 6,
       f"got {len(raw_files)}")
-if len(raw_files) == 6:
-    raw_rows = 0
-    for f in raw_files:
-        raw_rows += len(json.loads(f.read_text())["daily"]["time"])
-    check("raw files hold 42 forecast days", raw_rows == 42,
-          f"got {raw_rows}")
+# Always run this check: the old code skipped it entirely when fewer
+# than 6 raw files existed, so the suite could report green with a
+# check silently missing (found in the Dec 2026 review week).
+raw_rows = 0
+for f in raw_files:
+    raw_rows += len(json.loads(f.read_text())["daily"]["time"])
+check("raw files hold 42 forecast days",
+      len(raw_files) == 6 and raw_rows == 42,
+      f"got {len(raw_files)} files, {raw_rows} days")
 check("run summary exists and names the hottest city",
       SUMMARY.exists() and "Hottest day" in SUMMARY.read_text())
+# Coordinate snap: the API echoes the grid cell it actually used;
+# it must stay close to the requested city-centre coordinates in
+# dim_city (README says up to ~0.07 deg; Quetta snaps 0.063).
+snap_ok = True
+for _city, _lat, _lon in con.execute(
+        "SELECT city, latitude, longitude FROM dim_city").fetchall():
+    _raw = RAW / f"{_city.lower()}_{run_date}.json"
+    if not _raw.exists():
+        snap_ok = False
+        continue
+    _payload = json.loads(_raw.read_text())
+    if (abs(_payload["latitude"] - _lat) > 0.07
+            or abs(_payload["longitude"] - _lon) > 0.07):
+        snap_ok = False
+check("raw JSON coordinates snap within 0.07 deg of dim_city", snap_ok)
+# Floor check: the suite must run all 17 checks above, so a check
+# can never silently go missing again.
+check("suite ran all 17 checks before this floor check",
+      passed + failed == 17)
 con.close()
 
 print(f"\n{passed} passed, {failed} failed")

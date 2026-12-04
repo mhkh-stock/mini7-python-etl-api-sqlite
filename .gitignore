@@ -1,5 +1,5 @@
 # Runner artifacts — rebuilt on every run, never committed.
-data/weather.db
+*.db
 # Python bytecode.
 __pycache__/
 *.pyc
