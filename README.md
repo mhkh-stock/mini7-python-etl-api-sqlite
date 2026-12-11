@@ -23,7 +23,7 @@ fail loudly when the source changes shape.
 | File | What it does |
 |---|---|
 | `src/etl.py` | Extract (Open-Meteo API, 3 retries) → Transform (flatten daily JSON) → Load (SQLite) |
-| `src/checks.py` | Data-quality checks as code — 18 checks, all passing |
+| `src/checks.py` | Data-quality checks as code — 20 checks, all passing |
 | `sql/schema.sql` | `fact_forecast` + `dim_city` (PK: city + forecast_date) |
 | `sql/analysis.sql` | 5 ready-to-run questions over the loaded data |
 | `data/raw/*.json` | The raw API responses for this run — replayable offline |
@@ -42,7 +42,9 @@ latest run's headline figures.
 
 1. `pip install -r requirements.txt`
 2. `python3 src/etl.py` — fetches the forecast and loads the database.
-3. `python3 src/checks.py` — 18 checks, all passing.
+3. `python3 src/checks.py` — 20 checks, all passing.
+4. Offline replay of a saved run: `python3 src/etl.py --from-raw <run-date>`
+   rebuilds the database and summary from `data/raw/` with no network.
 4. `sqlite3 data/weather.db < sql/analysis.sql` — the 5 analysis
    questions (hottest city, wettest week, biggest day-night swing…).
 5. Re-run step 2 tomorrow: a fresh forecast loads, `run_date`

@@ -35,6 +35,9 @@ def check(name, cond, detail=""):
 
 
 check("database exists", DB.exists())
+if not DB.exists():
+    print("\nFAIL: data/weather.db missing — run python3 src/etl.py first")
+    sys.exit(1)
 con = sqlite3.connect(DB)
 check("6 cities in dim_city",
       con.execute("SELECT COUNT(*) FROM dim_city").fetchone()[0] == 6)
@@ -105,10 +108,30 @@ for _city, _lat, _lon in con.execute(
             or abs(_payload["longitude"] - _lon) > 0.07):
         snap_ok = False
 check("raw JSON coordinates snap within 0.07 deg of dim_city", snap_ok)
-# Floor check: the suite must run all 17 checks above, so a check
+# Variant regressions: malformed payloads are rejected before any write.
+sys.path.insert(0, str(ROOT / "src"))
+import etl  # noqa: E402
+_good = json.loads((RAW / f"lahore_{run_date}.json").read_text())
+def _rejects(mutate):
+    import copy
+    payload = copy.deepcopy(_good)
+    mutate(payload)
+    try:
+        etl.validate_payload("Lahore", payload)
+        return False
+    except ValueError:
+        return True
+check("variant: null/short payload arrays rejected",
+      _rejects(lambda p: p["daily"]["precipitation_sum"].__setitem__(0, None))
+      and _rejects(lambda p: p["daily"].__setitem__(
+          "time", p["daily"]["time"][:3])))
+check("variant: min>max and negative rain rejected",
+      _rejects(lambda p: p["daily"]["temperature_2m_min"].__setitem__(0, 99))
+      and _rejects(lambda p: p["daily"]["precipitation_sum"].__setitem__(0, -1)))
+# Floor check: the suite must run all 19 checks above, so a check
 # can never silently go missing again.
-check("suite ran all 17 checks before this floor check",
-      passed + failed == 17)
+check("suite ran all 19 checks before this floor check",
+      passed + failed == 19)
 con.close()
 
 print(f"\n{passed} passed, {failed} failed")
